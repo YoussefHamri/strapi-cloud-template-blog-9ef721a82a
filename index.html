@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الممحاة المنسية</title>
+<meta name="claude:search" content="A reading-practice page for a young child learning to read Arabic. The text is shown one short part at a time in large voweled script; tapping a word speaks it aloud slowly, a button reads the whole sentence, and a microphone button listens to the child read and colors each word green or red. Like a talking picture book or reading flashcards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf6e9,#1c1712);--ink:light-dark(#2a2118,#f5ecdf);--card:light-dark(#ffffff,#2a231b);--acc:light-dark(#e2622c,#ff8a55);--soft:light-dark(#f3e3c9,#3a2f24);--green:light-dark(#3d8b3d,#7fcf7f);--okbg:light-dark(#d9f2d9,#1f3d1f);--badbg:light-dark(#fbd9d0,#4a2219);--blue:light-dark(#2d6cdf,#7aa7ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Naskh Arabic",serif;overflow-x:clip}
+main{max-width:900px;margin:auto;padding:16px}
+header{background:var(--acc);color:#fff;margin:-16px -16px 16px;padding:18px 16px;text-align:center}
+h1{margin:0;font-size:40px;line-height:1.2}
+.sub{font-size:15px;opacity:.9}
+.bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 16px}
+.dot{width:36px;height:36px;border-radius:50%;border:2px solid var(--acc);background:none;color:var(--ink);font:700 16px sans-serif;cursor:pointer}
+.dot.on{background:var(--acc);color:#fff}
+.card{background:var(--card);border-radius:20px;padding:24px 16px;box-shadow:0 4px 20px #0001;min-height:42vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.who{font-size:18px;color:var(--acc);font-weight:700}
+.txt{font-size:clamp(30px,7vw,46px);line-height:2.1;text-align:center}
+.w{display:inline-block;padding:0 6px;margin:2px 1px;border-radius:12px;cursor:pointer;transition:background .15s}
+.w:hover,.w:focus-visible{background:var(--soft);outline:none}
+.w.ok{background:var(--okbg)}
+.w.bad{background:var(--badbg);text-decoration:underline wavy var(--acc) 2px}
+.w.say{background:var(--acc);color:#fff}
+.heard{font-size:20px;opacity:.75;min-height:1.6em;text-align:center}
+.score{font-size:24px;font-weight:700;min-height:1.4em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0}
+button.b{min-height:52px;padding:0 22px;border-radius:26px;border:0;font:700 19px "Noto Naskh Arabic",serif;background:var(--soft);color:var(--ink);cursor:pointer}
+button.b.main{background:var(--green);color:#fff}
+button.b.mic{background:var(--blue);color:#fff}
+button.b.mic.live{background:#d33;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.65}}
+button.b[hidden]{display:none}
+button.b:focus-visible,.dot:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:15px}
+.note{font:14px/1.5 system-ui,sans-serif;text-align:center;opacity:.85;direction:ltr}
+.warn{color:var(--acc);font-weight:700}
+.vrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:12px 0;font:14px system-ui,sans-serif;direction:ltr}
+.vrow button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--acc);background:none;color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+.vrow button.on{background:var(--acc);color:#fff}
+@media(prefers-reduced-motion:reduce){.w{transition:none}button.b.mic.live{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>الْمِمْحَاةُ الْمَنْسِيَّةُ</h1><div class="sub">اِلْمِسِ الْكَلِمَةَ لِتَسْمَعَهَا</div></header>
+<div class="bar" id="dots"></div>
+<div class="card">
+ <div class="who" id="who"></div>
+ <div class="txt" id="txt"></div>
+ <div class="heard" id="heard"></div>
+ <div class="score" id="score"></div>
+</div>
+<div class="ctl">
+<button class="b" id="prev">→ السَّابِقُ</button>
+<button class="b main" id="all">🔊 اِسْمَعِ الْجُمْلَةَ</button>
+<button class="b mic" id="mic" hidden>🎤 اِقْرَئِي، أَنَا أَسْمَعُكِ</button>
+<button class="b" id="next">التَّالِي ←</button>
+</div>
+<label><span>بَطِيءٌ</span><input type="range" id="rate" min="0.7" max="1.2" step="0.1" value="0.8"><span>سَرِيعٌ</span></label>
+<div class="vrow" id="vrow"><span>🗣️ Voix :</span></div>
+<p class="note" id="note">Version autonome. Choisissez la voix une fois. Elle appuie sur 🎤 et lit la phrase : la page l’écoute, corrige les mots rouges, l’encourage et passe toute seule à la phrase suivante.</p>
+</main>
+<script>
+{
+const parts=[
+{t:"كَانَ مُصْطَفَى مَشْغُولًا بِإِنْجَازِ وَاجِبَاتِهِ الْمَدْرَسِيَّةِ."},
+{t:"أَخْطَأَ فِي كِتَابَةِ إِحْدَى الْكَلِمَاتِ. حَمَلَ الْمُبَيِّضَ لِتَصْحِيحِ الْخَطَإِ،"},
+{t:"فَصَاحَتِ الْمِمْحَاةُ: «مَاذَا تَفْعَلُ يَا مُصْطَفَى؟ هَلِ اسْتَغْنَيْتَ عَنْ خِدْمَتِي؟!»."},
+{w:"مُصْطَفَى",t:"لَا، أَيَّتُهَا الْمِمْحَاةُ الْعَزِيزَةُ!"},
+{w:"الْمِمْحَاةُ",t:"لَقَدْ أَهْمَلْتَنِي، وَحَلَّ الْمُبَيِّضُ مَحَلِّي؛ فَأَصْبَحْتُ مِمْحَاةً مَنْسِيَّةً!"},
+{t:"قَالَ الْمُبَيِّضُ: «لَنْ تَفْقِدِي أَهَمِّيَّتَكِ أَبَدًا؛ لِأَنَّ كُلَّ قَلَمِ رَصَاصٍ يَنْتَظِرُكِ!»."},
+{t:"اِبْتَسَمَتِ الْمِمْحَاةُ، وَقَالَتْ: «إِذَنْ، لِنَتَعَاوَنْ عَلَى إِصْلَاحِ أَخْطَاءِ أَصْدِقَائِنَا التَّلَامِيذِ!»."}
+];
+const $=id=>document.getElementById(id);
+const txt=$('txt'),dots=$('dots'),note=$('note'),rate=$('rate'),who=$('who'),heard=$('heard'),score=$('score'),mic=$('mic');
+let i=0;try{i=Math.min(+localStorage.getItem('mm-part2')||0,parts.length-1)}catch(e){}
+
+/* ---------- voix : Claude (tts) d'abord, sinon voix du navigateur ---------- */
+let tts=null,dict=null;
+const ss=window.speechSynthesis;let voice=null;
+function pick(){const v=ss?ss.getVoices():[];voice=v.find(x=>/^ar/i.test(x.lang))||null}
+if(ss){pick();ss.onvoiceschanged=pick}
+function warn(m){note.innerHTML='<span class="warn"></span>';note.firstChild.textContent=m}
+let sayEl=null;
+function mark(el){if(sayEl)sayEl.classList.remove('say');sayEl=el;if(el)el.classList.add('say')}
+function browserSpeak(t,el){
+ if(!ss){warn('Impossible de lire à voix haute sur cet appareil.');mark(null);return}
+ pick();
+ if(!voice)warn('Aucune voix arabe sur cet appareil : ajoutez « arabe » dans les réglages de synthèse vocale du téléphone.');
+ ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=+rate.value*0.75;
+ u.onend=u.onerror=()=>mark(null);ss.speak(u);
+}
+let vidx=0;try{vidx=+localStorage.getItem('mm-pvoice')||0}catch(e){}
+function arVoices(){return ss?ss.getVoices().filter(x=>/^ar/i.test(x.lang)):[]}
+function say(t){
+ return new Promise(res=>{
+  if(!ss){warn('Ce navigateur ne sait pas lire à voix haute.');res();return}
+  const av=arVoices();
+  if(!av.length)warn('Aucune voix arabe : Paramètres Android → Synthèse vocale (Google) → installer l’arabe.');
+  ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';
+  const v=av[vidx]||av[0];if(v){u.voice=v;u.lang=v.lang}u.rate=+rate.value*0.75;
+  let ok=false;const end=()=>{if(!ok){ok=true;res()}};
+  u.onend=u.onerror=end;setTimeout(end,Math.max(4000,t.length*250));
+  ss.speak(u);
+ });
+}
+function speak(t,el){if(listening)return;mark(el||null);say(t).then(()=>mark(null))}
+function buildVoices(){
+ const row=document.getElementById('vrow');row.querySelectorAll('button').forEach(b=>b.remove());
+ arVoices().forEach((x,k)=>{const b=document.createElement('button');b.textContent='Voix '+(k+1);b.className=k===vidx?'on':'';
+  b.onclick=()=>{vidx=k;try{localStorage.setItem('mm-pvoice',k)}catch(e){}buildVoices();say('مَرْحَبًا يَا بَطَلَةُ!')};row.appendChild(b)});
+}
+if(ss){ss.addEventListener?ss.addEventListener('voiceschanged',buildVoices):0;setTimeout(buildVoices,700)}
+
+/* ---------- affichage ---------- */
+const clean=w=>w.replace(/[.,،؛:!?؟«»\-]/g,'').trim();
+function show(){
+ const p=parts[i];
+ who.textContent=p.w?('🗨️ '+p.w+' :'):'';
+ txt.innerHTML='';
+ p.t.split(/\s+/).forEach((w,k,a)=>{
+  const c=clean(w);
+  if(c){const s=document.createElement('span');s.className='w';s.tabIndex=0;s.dataset.w=c;s.textContent=w;txt.appendChild(s)}
+  else txt.appendChild(document.createTextNode(w));
+  if(k<a.length-1)txt.appendChild(document.createTextNode(' '));
+ });
+ dots.innerHTML=parts.map((_,k)=>`<button class="dot${k==i?' on':''}" data-k="${k}" aria-label="${k+1}">${k+1}</button>`).join('');
+ heard.textContent='';score.textContent='';
+ try{localStorage.setItem('mm-part2',i)}catch(e){}
+}
+txt.onclick=e=>{const s=e.target.closest('.w');if(s)speak(s.dataset.w,s)};
+txt.onkeydown=e=>{const s=e.target.closest('.w');if(s&&(e.key=='Enter'||e.key==' ')){e.preventDefault();speak(s.dataset.w,s)}};
+function go(k){if(listening)return;coaching=false;if(tts)try{tts.stop()}catch(e){}if(ss)ss.cancel();mark(null);i=k;show()}
+dots.onclick=e=>{const d=e.target.closest('.dot');if(d)go(+d.dataset.k)};
+$('all').onclick=()=>speak(parts[i].t.replace(/[«»\-]/g,''));
+$('next').onclick=()=>{if(i<parts.length-1)go(i+1)};
+$('prev').onclick=()=>{if(i>0)go(i-1)};
+
+/* ---------- écoute de la lecture de l'enfant ---------- */
+const norm=s=>s.replace(/[ً-ْٰـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^ء-ي]/g,'');
+function close(a,b){
+ if(a===b)return true;
+ const strip=x=>x.replace(/^(وال|فال|بال|لل|ال|و|ف)/,'');
+ if(strip(a)===strip(b)&&strip(a).length>1)return true;
+ // tolérance d'une lettre pour les mots longs
+ if(Math.abs(a.length-b.length)>1||a.length<4)return false;
+ let d=0,x=0,y=0;while(x<a.length&&y<b.length){if(a[x]===b[y]){x++;y++;continue}d++;if(d>1)return false;if(a.length>b.length)x++;else if(b.length>a.length)y++;else{x++;y++}}
+ return d+(a.length-x)+(b.length-y)<=1;
+}
+let listening=false,finalTxt='',partialTxt='',bag=[],engine=null,rec=null,coaching=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR)mic.hidden=false;
+const MIC_IDLE='🎤 اِقْرَئِي، أَنَا أَسْمَعُكِ';
+/* parler et attendre la fin */
+function speakP(t,el){mark(el||null);return say(t).then(()=>mark(null))}
+function grade(){
+ const words=bag.concat((finalTxt+' '+partialTxt).split(/\s+/)).map(norm).filter(Boolean);
+ const ws=[...txt.querySelectorAll('.w')];let good=0;const bad=[];
+ ws.forEach(el=>{
+  const target=norm(el.dataset.w);
+  const hit=words.some(x=>close(x,target));
+  el.classList.remove('ok','bad');
+  if(hit){el.classList.add('ok');good++}else{el.classList.add('bad');bad.push(el)}
+ });
+ return {good,n:ws.length,bad};
+}
+function setLive(on){
+ listening=on;mic.classList.toggle('live',on);
+ mic.textContent=on?'⏹️ اِنْتَهَيْتُ':MIC_IDLE;
+}
+async function coach(){
+ if(!(finalTxt+partialTxt+bag.join('')).trim()){
+  heard.textContent='لَمْ أَسْمَعْكِ 🙉';score.textContent='';
+  await speakP('لَمْ أَسْمَعْكِ جَيِّدًا. اِقْرَئِي بِصَوْتٍ أَعْلَى.');return;
+ }
+ const {good,n,bad}=grade();
+ coaching=true;
+ if(bad.length===0||good>=n*0.85&&bad.length<=1){
+  score.textContent='🌟 مُمْتَازٌ! '+good+' / '+n;
+  if(i<parts.length-1){
+   await speakP(['أَحْسَنْتِ يَا بَطَلَةُ!','رَائِعٌ! قِرَاءَةٌ جَمِيلَةٌ!','بَرَافُو! أَنْتِ نَجْمَةٌ!'][i%3]+' هَيَّا إِلَى الْجُمْلَةِ التَّالِيَةِ.');
+   if(bad.length)for(const el of bad)await speakP(el.dataset.w,el);
+   coaching=false;go(i+1);
+  }else{
+   await speakP('مَبْرُوكٌ! لَقَدْ قَرَأْتِ الْقِصَّةَ كُلَّهَا. أَنَا فَخُورَةٌ بِكِ!');
+   score.textContent='🏆 أَكْمَلْتِ الْقِصَّةَ!';coaching=false;
+  }
+ }else{
+  score.textContent=(good>=n*0.5?'👍 جَيِّدٌ! ':'💪 لَا بَأْسَ! ')+good+' / '+n;
+  await speakP(good>=n*0.5?'جَيِّدٌ! لِنُصَحِّحْ مَعًا هَذِهِ الْكَلِمَاتِ:':'لَا بَأْسَ، سَنَتَعَلَّمُ مَعًا. اِسْمَعِي:');
+  for(const el of bad.slice(0,5))await speakP(el.dataset.w,el);
+  await speakP('الْآنَ اِقْرَئِي الْجُمْلَةَ مَرَّةً أُخْرَى.');
+  coaching=false;
+ }
+}
+function setupMic(){
+ mic.hidden=false;
+ dict.onPartial(({text})=>{if(engine!=='dict')return;partialTxt=text||'';heard.textContent=(finalTxt+' '+partialTxt).trim()});
+ dict.onFinal(({text})=>{if(engine!=='dict')return;finalTxt+=' '+(text||'');partialTxt='';heard.textContent=finalTxt.trim()});
+ dict.onState(({state})=>{
+  if(engine!=='dict')return;
+  const on=state==='listening';if(!listening&&!on)return;
+  setLive(on);if(!on){engine=null;coach()}
+ });
+}
+function startDict(){
+ if(!dict){warn('Le micro ne marche pas ici : ouvrez la page dans Google Chrome sur le téléphone.');return}
+ engine='dict';
+ dict.start().catch(err=>{
+  engine=null;setLive(false);const c=err&&err.code;
+  if(c==='not_granted')warn('Le micro a été refusé : autorisez-le dans les réglages de Chrome (icône 🔒 à côté de l’adresse).');
+  else if(c!=='dismissed')warn('Le micro ne répond pas ('+(c||'erreur')+').');
+ });
+}
+function startSR(){
+ engine='sr';rec=new SR();rec.lang='ar-MA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
+ let failed=false;
+ rec.onstart=()=>setLive(true);
+ rec.onresult=e=>{
+  let fin='',part='';
+  for(let r=0;r<e.results.length;r++){
+   const res=e.results[r];
+   for(let a=0;a<res.length;a++)bag.push(...res[a].transcript.split(/\s+/));
+   if(res.isFinal)fin+=' '+res[0].transcript;else part+=' '+res[0].transcript;
+  }
+  finalTxt=fin;partialTxt=part;heard.textContent=(fin+' '+part).trim();
+ };
+ rec.onerror=e=>{
+  if(e.error==='network'){warn('La reconnaissance vocale a besoin d’Internet.')}
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='language-not-supported'){
+   failed=true;engine=null;setLive(false);
+   warn(e.error==='language-not-supported'?'La reconnaissance de l’arabe n’est pas installée : dans les réglages Android, « Saisie vocale Google » → Langues → ajoutez l’arabe.':'Micro bloqué : Chrome ⋮ → Paramètres → Paramètres des sites → Micro → autorisez ce site, puis rechargez.');
+  }
+ };
+ rec.onend=()=>{if(failed||engine!=='sr')return;engine=null;setLive(false);coach()};
+ try{rec.start()}catch(err){failed=true;engine=null;setLive(false);warn('Le micro ne démarre pas : '+err)}
+}
+mic.onclick=()=>{
+ if(coaching)return;
+ if(listening){if(engine==='sr'&&rec)rec.stop();else if(engine==='dict')dict.stop().catch(()=>{});return}
+ if(tts)try{tts.stop()}catch(e){}if(ss)ss.cancel();mark(null);
+ finalTxt='';partialTxt='';bag=[];heard.textContent='…';score.textContent='';
+ txt.querySelectorAll('.w').forEach(el=>el.classList.remove('ok','bad'));
+ if(SR)startSR();else warn('Ce navigateur ne sait pas écouter : ouvrez la page dans Google Chrome.');
+};
+show();
+}
+</script>
+</body>
+</html>
