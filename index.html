@@ -164,7 +164,7 @@ function grade(){
  const ws=[...txt.querySelectorAll('.w')];let good=0;const bad=[];
  ws.forEach(el=>{
   const target=norm(el.dataset.w);
-  const hit=words.some(x=>close(x,target));
+  const hit=el.classList.contains('ok')||words.some(x=>close(x,target));
   el.classList.remove('ok','bad');
   if(hit){el.classList.add('ok');good++}else{el.classList.add('bad');bad.push(el)}
  });
@@ -181,11 +181,10 @@ async function coach(){
  }
  const {good,n,bad}=grade();
  coaching=true;
- if(bad.length===0||good>=n*0.85&&bad.length<=1){
+ if(bad.length===0){
   score.textContent='🌟 مُمْتَازٌ! '+good+' / '+n;
   if(i<parts.length-1){
    await speakP(['أَحْسَنْتِ يَا بَطَلَةُ!','رَائِعٌ! قِرَاءَةٌ جَمِيلَةٌ!','بَرَافُو! أَنْتِ نَجْمَةٌ!'][i%3]+' هَيَّا إِلَى الْجُمْلَةِ التَّالِيَةِ.');
-   if(bad.length)for(const el of bad)await speakP(el.dataset.w,el);
    coaching=false;go(i+1);
   }else{
    await speakP('مَبْرُوكٌ! لَقَدْ قَرَأْتِ الْقِصَّةَ كُلَّهَا. أَنَا فَخُورَةٌ بِكِ!');
@@ -195,7 +194,7 @@ async function coach(){
   score.textContent=(good>=n*0.5?'👍 جَيِّدٌ! ':'💪 لَا بَأْسَ! ')+good+' / '+n;
   await speakP(good>=n*0.5?'جَيِّدٌ! لِنُصَحِّحْ مَعًا هَذِهِ الْكَلِمَاتِ:':'لَا بَأْسَ، سَنَتَعَلَّمُ مَعًا. اِسْمَعِي:');
   for(const el of bad.slice(0,5))await speakP(el.dataset.w,el);
-  await speakP('الْآنَ اِقْرَئِي الْجُمْلَةَ مَرَّةً أُخْرَى.');
+  await speakP('الْكَلِمَاتُ الْخَضْرَاءُ صَحِيحَةٌ. الْآنَ اِقْرَئِي الْجُمْلَةَ مَرَّةً أُخْرَى.');
   coaching=false;
  }
 }
@@ -246,7 +245,7 @@ mic.onclick=()=>{
  if(listening){if(engine==='sr'&&rec)rec.stop();else if(engine==='dict')dict.stop().catch(()=>{});return}
  if(tts)try{tts.stop()}catch(e){}if(ss)ss.cancel();mark(null);
  finalTxt='';partialTxt='';bag=[];heard.textContent='…';score.textContent='';
- txt.querySelectorAll('.w').forEach(el=>el.classList.remove('ok','bad'));
+ txt.querySelectorAll('.w').forEach(el=>el.classList.remove('bad'));
  if(SR)startSR();else warn('Ce navigateur ne sait pas écouter : ouvrez la page dans Google Chrome.');
 };
 show();
